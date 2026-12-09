@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { addDays, weekStart } from "../../shared/dates";
 import { TASK_TITLE_MAX } from "../../shared/limits";
 import { taskStatus } from "../../shared/status";
-import type { Area, Task } from "../../shared/types";
+import { PERIOD_LABEL, PERIODS } from "../../shared/periods";
+import type { Area, Period, Task } from "../../shared/types";
 import { api, ApiError, type MoveResult, type TaskPatch } from "../lib/api";
 import { onDay, shortDay } from "../lib/format";
 import { XP_BY_DIFFICULTY } from "../../shared/xp";
@@ -44,6 +45,7 @@ export function TaskSheet({ task, today, now, onClose, onSaved, onMoved, onDelet
   const [dated, setDated] = useState(task.date !== null);
   const nextDate = dated ? date : null;
   const [time, setTime] = useState(task.time ?? "");
+  const [period, setPeriod] = useState<Period | null>(task.period);
   const [area, setArea] = useState<Area | null>(task.area);
   const [difficulty, setDifficulty] = useState<Difficulty>(task.difficulty);
   const diffBtns = useRef<(HTMLButtonElement | null)[]>([]);
@@ -65,6 +67,7 @@ export function TaskSheet({ task, today, now, onClose, onSaved, onMoved, onDelet
     title !== task.title ||
     (!notDone && nextDate !== task.date) ||
     time !== (task.time ?? "") ||
+    (dated && period !== task.period) ||
     area !== task.area ||
     difficulty !== task.difficulty ||
     other !== "";
@@ -106,6 +109,8 @@ export function TaskSheet({ task, today, now, onClose, onSaved, onMoved, onDelet
     if (!notDone && nextDate !== task.date) patch.date = nextDate;
     const nextTime = dated ? time || null : null;
     if (nextTime !== task.time) patch.time = nextTime;
+    const nextPeriod = dated ? period : null;
+    if (nextPeriod !== task.period) patch.period = nextPeriod;
     if (area !== task.area) patch.area = area;
     if (difficulty !== task.difficulty) patch.difficulty = difficulty;
     if (Object.keys(patch).length === 0) return onClose();
@@ -311,6 +316,27 @@ export function TaskSheet({ task, today, now, onClose, onSaved, onMoved, onDelet
                 {fields.time && <p className="mt-1 text-sm text-danger-ink">{fields.time}</p>}
               </div>
             </div>
+            )}
+            {dated && !notDone && (
+              <fieldset>
+                <legend className={LABEL}>Período</legend>
+                <div role="radiogroup" aria-label="Período" className="grid grid-cols-4 gap-2">
+                  {([null, ...PERIODS] as (Period | null)[]).map((p) => (
+                    <button
+                      key={p ?? "auto"}
+                      type="button"
+                      role="radio"
+                      aria-checked={period === p}
+                      onClick={() => setPeriod(p)}
+                      className={`inline-flex min-h-11 items-center justify-center rounded-xl border px-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                        period === p ? "border-accent bg-accent-soft text-ink" : "border-line bg-white/[0.035] text-ink hover:border-dot"
+                      }`}
+                    >
+                      {p ? PERIOD_LABEL[p] : "Pela hora"}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
             )}
             {notDone && (
               <p className="text-sm text-muted">

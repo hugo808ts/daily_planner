@@ -22,11 +22,13 @@ import {
   Folder,
   FolderPlus,
   Heart,
+  Inbox,
   Lightbulb,
   Link,
   LoaderCircle,
   Menu,
   Mic,
+  Moon,
   Pencil,
   Pin,
   PinOff,
@@ -38,6 +40,9 @@ import {
   Square,
   Star,
   StickyNote,
+  Sun,
+  Sunset,
+  TriangleAlert,
   Trash2,
   Trophy,
   Undo2,
@@ -198,3 +203,11 @@ export const RefundIcon = make(RotateCcw, "RefundIcon");
 export const AdjustIcon = make(SlidersHorizontal, "AdjustIcon");
 export const InvestIcon = make(TrendingUp, "InvestIcon");
 export const MoneyIcon = make(CircleDollarSign, "MoneyIcon");
+
+// Hoje por períodos
+export const SunIcon = make(Sun, "SunIcon");
+export const SunsetIcon = make(Sunset, "SunsetIcon");
+export const MoonIcon = make(Moon, "MoonIcon");
+export const InboxIcon = make(Inbox, "InboxIcon");
+export const AlertIcon = make(TriangleAlert, "AlertIcon");
+export const RepeatIcon = make(Repeat, "RepeatIcon");

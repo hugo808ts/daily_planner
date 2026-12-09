@@ -240,7 +240,7 @@ export function Ideas({ captured, onTaskSaved, wide = false, menu }: Props) {
     // Pasta para a "Nova ideia" dos Recentes: a da ideia mais recente, ou a primeira.
     const newTarget = recent?.[0]?.folderId ?? folders?.[0]?.id ?? null;
     return (
-      <div className={`grid h-full bg-bg ${showRecent ? "grid-cols-[260px_minmax(0,1fr)]" : "grid-cols-[240px_300px_minmax(0,1fr)]"}`}>
+      <div className={`grid h-full bg-bg ${showRecent ? "grid-cols-[260px_minmax(0,1fr)]" : "grid-cols-[200px_260px_minmax(0,1fr)] min-[1600px]:grid-cols-[240px_300px_minmax(0,1fr)]"}`}>
         <nav data-testid="folders-pane" aria-label="Pastas e busca" className="pane border-r border-line bg-bg px-3 pt-[18px] pb-6">
           {grid}
         </nav>

@@ -210,13 +210,16 @@ export default function App() {
             {isMac() ? "⌘ K" : "Ctrl K"}
           </kbd>
         </header>
-        <div className="grid min-h-0 grid-cols-[380px_minmax(0,1fr)]">
-          <aside data-testid="today-pane" aria-label="Dia" className="pane glass-quiet flex h-full flex-col rounded-none border-y-0 border-l-0">
-            <div className="flex-1">
-              <Today key={todayKey} captured={captured} onOpenReport={openFromToday} onOpenWorkout={() => setTab("workout")} wide />
-            </div>
-            <CaptureBar inline onTaskSaved={setCaptured} onIdeaSaved={setCapturedIdea} />
-          </aside>
+        <div className="grid min-h-0 grid-cols-[380px_260px_minmax(0,1fr)]">
+          {/* O dia (com a captura embaixo) e, ao lado, a gaveta Solto. */}
+          <Today
+            key={todayKey}
+            captured={captured}
+            onOpenReport={openFromToday}
+            onOpenWorkout={() => setTab("workout")}
+            wide
+            capture={<CaptureBar inline onTaskSaved={setCaptured} onIdeaSaved={setCapturedIdea} />}
+          />
           <main id="conteudo" tabIndex={-1} className="min-h-0 min-w-0 overflow-hidden focus:outline-none">
             {tab === "finance" ? (
               <Finance wide onSyncLabel={setFinanceSync} />

@@ -15,7 +15,7 @@ const SUNDAY = addDays(TODAY, 4);
 const dayButton = (page: Page, weekday: string) =>
   page.getByRole("navigation", { name: "Dias da semana" }).getByRole("button", { name: new RegExp(`^${weekday}`) });
 
-type Seed = { title: string; date: string; time?: string; area?: string; difficulty?: string };
+type Seed = { title: string; date: string; time?: string; period?: string; area?: string; difficulty?: string };
 
 async function seed(request: APIRequestContext, input: Seed, done = false) {
   const res = await request.post("/api/tasks", { data: input });
@@ -234,18 +234,27 @@ test("Hoje: nível, medalha da semana, dificuldade, +XP ao marcar e seletor no e
   expect(high.id).toBeTruthy();
 });
 
-test("Hoje: tarefas do dia ordenadas por dificuldade (Alta, Média, Baixa)", async ({ page, request }) => {
+test("Hoje: tarefas em manhã, tarde e noite; dentro do período, por hora e depois por dificuldade", async ({ page, request }) => {
   await seed(request, { title: "Ordem baixa", date: TODAY, time: "08:00", difficulty: "low" });
   await seed(request, { title: "Ordem alta", date: TODAY, time: "18:00", difficulty: "high" });
   await seed(request, { title: "Ordem média", date: TODAY, difficulty: "medium" });
+  await seed(request, { title: "Ordem tarde baixa", date: TODAY, period: "afternoon", difficulty: "low" });
+  await seed(request, { title: "Ordem tarde alta", date: TODAY, period: "afternoon", difficulty: "high" });
 
   await page.clock.install({ time: NOW });
   await fakeServerToday(page);
   await page.goto("/");
 
-  const titles = page.getByRole("listitem").filter({ hasText: /^Ordem / });
-  await expect(titles).toHaveCount(3);
-  await expect(titles.nth(0)).toContainText("Ordem alta");
-  await expect(titles.nth(1)).toContainText("Ordem média");
-  await expect(titles.nth(2)).toContainText("Ordem baixa");
+  // Outros testes deste arquivo deixam tarefas no mesmo dia: só as "Ordem" interessam.
+  const inPeriod = (id: string) => page.getByTestId(`period-${id}`).getByRole("listitem").filter({ hasText: "Ordem" });
+  await expect(inPeriod("morning")).toHaveCount(1);
+  await expect(inPeriod("morning").first()).toContainText("Ordem baixa");
+  await expect(inPeriod("afternoon")).toHaveCount(2);
+  await expect(inPeriod("afternoon").nth(0)).toContainText("Ordem tarde alta");
+  await expect(inPeriod("afternoon").nth(1)).toContainText("Ordem tarde baixa");
+  await expect(inPeriod("night")).toHaveCount(1);
+  await expect(inPeriod("night").first()).toContainText("Ordem alta");
+  // Sem hora e sem período: bloco "Sem período" no fim.
+  await expect(inPeriod("none")).toHaveCount(1);
+  await expect(inPeriod("none").first()).toContainText("Ordem média");
 });

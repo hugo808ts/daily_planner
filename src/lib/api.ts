@@ -1,5 +1,18 @@
 import type { FinanceResponse } from "../../shared/finance";
-import type { Area, CaptureResult, DayNote, Folder, Idea, Task, TodoView, WeekReport } from "../../shared/types";
+import type {
+  Area,
+  BehindView,
+  CaptureResult,
+  DayNote,
+  DayView,
+  Folder,
+  Idea,
+  Period,
+  Routine,
+  Task,
+  TodoView,
+  WeekReport,
+} from "../../shared/types";
 import type {
   SessionSummary,
   SessionView,
@@ -52,6 +65,8 @@ export interface NewTask {
   /** null = sem data (lista "A fazer"). */
   date: string | null;
   time?: string | null;
+  /** null ou ausente = pela hora (ou "Sem período"). */
+  period?: Period | null;
   area?: Area | null;
   /** Padrão no servidor: "medium". */
   difficulty?: Difficulty;
@@ -61,9 +76,20 @@ export interface TaskPatch {
   title?: string;
   date?: string | null;
   time?: string | null;
+  period?: Period | null;
   area?: Area | null;
   difficulty?: Difficulty;
   done?: boolean;
+  /** true = "Entendi" (some do aviso "ficou para trás"). */
+  dismissed?: boolean;
+}
+
+export interface RoutineInput {
+  title: string;
+  period: Period | null;
+  time: string | null;
+  difficulty: Difficulty;
+  days: number[];
 }
 
 /** Nível (começa em 1), XP já feito nele e XP necessário para o próximo (shared/xp levelFromXp). */
@@ -181,6 +207,22 @@ export const api = {
   },
   /** Lista "A fazer" do dia: sem data (pendentes + feitas no dia) e compromissos do dia. */
   todo: (date: string) => request<TodoView>("GET", `/api/todo?date=${encodeURIComponent(date)}`),
+  /** O dia em manhã, tarde e noite, com a gaveta Solto e as fixas do dia. */
+  day: (date: string) => request<DayView>("GET", `/api/day?date=${encodeURIComponent(date)}`),
+  /** O que ficou para trás e a contagem por dia (ponto vermelho da semana). */
+  behind: () => request<BehindView>("GET", "/api/behind"),
+  /** "Entendi tudo". */
+  dismissBehind: () => request<{ dismissed: number }>("POST", "/api/behind/dismiss"),
+  routines: async () => (await json("GET", "/api/routines")).routines as Routine[],
+  createRoutine: async (input: RoutineInput) => (await json("POST", "/api/routines", input)).routine as Routine,
+  updateRoutine: async (id: string, patch: Partial<RoutineInput>) =>
+    (await json("PATCH", `/api/routines/${encodeURIComponent(id)}`, patch)).routine as Routine,
+  archiveRoutine: async (id: string) => {
+    await json("DELETE", `/api/routines/${encodeURIComponent(id)}`);
+  },
+  /** Marca (done), desmarca (open) ou pula (skipped) a fixa num dia; devolve a tarefa do dia. */
+  setRoutineDay: async (id: string, date: string, state: "done" | "open" | "skipped") =>
+    (await json("PUT", `/api/routines/${encodeURIComponent(id)}/days/${encodeURIComponent(date)}`, { state })).task as Task,
   moveTask: (id: string, date: string) =>
     request<MoveResult>("POST", `/api/tasks/${encodeURIComponent(id)}/move`, { date }),
   saveDayNote: async (date: string, text: string) =>

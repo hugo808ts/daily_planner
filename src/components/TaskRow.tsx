@@ -16,6 +16,8 @@ interface Props {
   appointment?: boolean;
   /** Nota extra no fim da linha (ex.: "na lista há 3 dias"). */
   note?: string | null;
+  /** Vem de uma fixa: "todo dia", "seg · qua · sex". */
+  fixed?: string | null;
 }
 
 const STATUS_NOTE: Partial<Record<TaskStatus, string>> = {
@@ -25,7 +27,7 @@ const STATUS_NOTE: Partial<Record<TaskStatus, string>> = {
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-export function TaskRow({ task, status, origin, onToggle, onOpen, appointment = false, note = null }: Props) {
+export function TaskRow({ task, status, origin, onToggle, onOpen, appointment = false, note = null, fixed = null }: Props) {
   const done = status === "done";
   const bad = status === "overdue" || status === "not_done";
   const warn = appointment && !done && !bad;
@@ -89,6 +91,11 @@ export function TaskRow({ task, status, origin, onToggle, onOpen, appointment = 
                 }
               >
                 {timeText}
+              </span>
+            )}
+            {fixed && (
+              <span data-testid="task-fixed" className="rounded-md border border-dashed border-line px-1.5 py-px text-[11px]">
+                {fixed}
               </span>
             )}
             {origin && <span>{origin}</span>}
