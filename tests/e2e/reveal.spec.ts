@@ -125,6 +125,8 @@ test("Movimento reduzido: XP aparece direto; semana sem XP mostra a tela calma",
   await openSunday(page, GOLD);
   await page.getByRole("button", { name: /Sua semana fechou/ }).click();
   const reveal = page.getByRole("dialog", { name: "Medalha da semana" });
+  // Espera a folha abrir (carga do PC não conta); sem animação, o XP já está lá logo em seguida.
+  await expect(reveal).toBeVisible();
   await expect(reveal.getByText("+450 XP", { exact: true })).toBeVisible({
     timeout: 300,
   });

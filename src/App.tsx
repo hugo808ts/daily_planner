@@ -118,12 +118,11 @@ export default function App() {
   const openMenu = (e: MouseEvent<HTMLButtonElement>) => {
     opener.current = e.currentTarget;
     setMenuOpen(true);
-    // "N/M" das tarefas de hoje; é um extra, então falha em silêncio.
-    const today = todayISO();
+    // "N/M" do dia de hoje (períodos, fixas e soltas feitas hoje); é um extra, então falha em silêncio.
     api
-      .week(weekStart(today))
-      .then(({ tasks }) => {
-        const mine = tasks.filter((t) => t.date === today);
+      .day(todayISO())
+      .then((v) => {
+        const mine = [...v.morning, ...v.afternoon, ...v.night, ...v.none];
         setTodayCount(mine.length ? `${mine.filter((t) => t.doneAt).length}/${mine.length}` : null);
       })
       .catch(() => {});
