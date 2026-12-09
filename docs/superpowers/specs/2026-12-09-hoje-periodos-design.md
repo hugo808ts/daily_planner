@@ -31,9 +31,19 @@ O Hugo anota quase tudo solto e decide depois quando fazer. Ele quer abrir o Hoj
 - Regras: item sem data = Solto. Item com data e sem período = aparece no período pela hora (antes de 12h manhã, 12–18h tarde, depois noite) ou em "Sem período" se não tiver hora.
 - "Para trás" = tarefa com `date` anterior a hoje, não feita e sem `dismissed_at`; ocorrência de fixa de dia passado sem tarefa feita ou dispensada **não** conta (a regra não cobra o passado).
 
+## Ajustes após revisão (advisor)
+- **Desfazer a regra de ontem:** em `todoOf`, tirar o trecho que traz tarefas de dias passados não feitas para a lista de hoje. Elas aparecem **só** no aviso "ficou para trás". Sem isso, o mesmo item apareceria duas vezes.
+- **Corte do passado:** só contam como "para trás" tarefas com data a partir do dia em que a mudança entrar no ar. As mais antigas ficam como estão, sem aviso (evita uma enxurrada de pendências de outubro).
+- **Hábitos atuais não somem:** as Missões ativas viram Fixas "todo dia" na migração (XP mapeado para a dificuldade mais próxima: 5 e 10 baixa, 20 média, 35 e 50 alta). `mission_checks` não é tocado, então o XP passado fica. Para não contar XP em dobro, a missão migrada deixa de ser contada a partir da data de corte.
+- **Sem duplicar:** `UNIQUE(routine_id, date)` em `tasks`. Desmarcar uma fixa limpa o `done_at` (a linha continua, sem XP).
+- **"Entendi" só tira do aviso.** O item continua vermelho quando o Hugo abre aquele dia passado, e continua contando como "não feita" no resumo da semana. Contagem honesta.
+- **Mantém o que já foi decidido:** feito hoje fica riscado e some amanhã; a barra de captura continua embaixo; captura sem dia vai para o Solto.
+- **Computador:** a gaveta vira uma coluna "Solto" ao lado, no layout largo (a folha de baixo só no celular).
+
 ## Decisões minhas (o Hugo confere)
 - "Já fiz" no aviso conta o XP no dia de hoje, não no dia antigo.
 - Fixas não cobram dias passados.
+- "Já fiz" no aviso é uma adição minha; o Hugo pode tirar.
 - O cartão de Missões sai do Hoje; as missões ficam intactas no servidor.
 - Itens sem hora e sem período ficam num bloco "Sem período" no fim, para não sumir.
 
