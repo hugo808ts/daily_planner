@@ -2,6 +2,9 @@ import type { Difficulty, MedalTier } from "./xp";
 
 export type Area = "work" | "school" | "personal";
 
+/** Período do dia de uma tarefa. */
+export type Period = "morning" | "afternoon" | "night";
+
 export interface Task {
   id: string;
   title: string;
@@ -12,8 +15,59 @@ export interface Task {
   difficulty: Difficulty;
   doneAt: string | null;
   movedFromId: string | null;
+  /** Período escolhido; null = pela hora (antes de 12h manhã, 12h–18h tarde, depois noite) ou "Sem período". */
+  period: Period | null;
+  /** "Entendi": some do aviso "ficou para trás"; continua vermelha no dia dela e "não feita" no resumo. */
+  dismissedAt: string | null;
+  /** Fixa de origem (uma tarefa por fixa por dia). */
+  routineId: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Fixa: regra que aparece sozinha nos dias da semana combinados. */
+export interface Routine {
+  id: string;
+  title: string;
+  period: Period | null;
+  time: string | null;
+  area: Area | null;
+  difficulty: Difficulty;
+  /** Dias da semana, 0 = domingo ... 6 = sábado. */
+  days: number[];
+  /** Primeiro dia em que vale. */
+  startDate: string;
+  createdAt: string;
+  archivedAt: string | null;
+}
+
+/** Item de um dia: tarefa de verdade, ou a ocorrência de uma fixa que ainda não virou linha (virtual). */
+export type DayTask = Task & {
+  /** Ocorrência de fixa sem linha no banco (id sintético); marcar cria a tarefa. */
+  virtual?: boolean;
+  /** "todo dia", "seg · qua · sex": só nas tarefas que vêm de uma fixa. */
+  fixed?: string;
+};
+
+/** O dia em períodos (GET /api/day). */
+export interface DayView {
+  date: string;
+  morning: DayTask[];
+  afternoon: DayTask[];
+  night: DayTask[];
+  /** Com data e sem período nem hora, mais as sem data feitas nesse dia (riscadas). */
+  none: DayTask[];
+  /** Gaveta Solto: sem data e não feitas, as mais antigas primeiro. */
+  solto: Task[];
+  /** Feitas que contam XP neste dia mas não estão acima (ex.: "Já fiz" de um dia passado). */
+  doneOther: Task[];
+}
+
+/** GET /api/behind: o que ficou para trás (dias desde BEHIND_FROM, não feitas, sem "Entendi"). */
+export interface BehindView {
+  items: Task[];
+  /** Dia -> quantidade ainda no aviso (ponto vermelho da faixa da semana). */
+  byDay: Record<string, number>;
 }
 
 /** Lista "A fazer" de um dia (GET /api/todo). */

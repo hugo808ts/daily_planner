@@ -7,7 +7,7 @@ import { taskXpDay } from "../../shared/xp";
 let n = 0;
 const mk = (p: Partial<Task>): Task => ({
   id: `a${n++}`, title: "t", date: null, time: null, area: null, difficulty: "medium", doneAt: null,
-  movedFromId: null, createdAt: "", updatedAt: "", ...p,
+  movedFromId: null, period: null, dismissedAt: null, routineId: null, createdAt: "", updatedAt: "", ...p,
 });
 
 describe("taskXpDay", () => {

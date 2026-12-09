@@ -1,5 +1,6 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
+import { BEHIND_FROM } from "../../shared/periods";
 import { app } from "../../worker/index";
 
 const BASE = "http://localhost";
@@ -28,14 +29,21 @@ const check = (id: string, date: string, done: boolean, today = THU) =>
   call("PUT", `/api/missions/${id}/checks/${date}`, { done }, today);
 
 describe("sementes", () => {
-  it("existem as 2 missões da migração", async () => {
-    const v = await j(await call("GET", "/api/missions"));
-    expect(v.missions.map((m: any) => [m.title, m.attribute, m.xp])).toEqual([
-      ["Ler 10 páginas", "mental", 20],
-      ["Meditar 10 min", "espiritual", 10],
+  it("as 2 missões da migração 0005 viram fixas na 0007 e valem até o corte (sem XP em dobro)", async () => {
+    const { results } = await env.DB.prepare("SELECT title, attribute, xp, archived_date FROM missions ORDER BY position").all<any>();
+    expect(results.map((m) => [m.title, m.attribute, m.xp, m.archived_date])).toEqual([
+      ["Ler 10 páginas", "mental", 20, BEHIND_FROM],
+      ["Meditar 10 min", "espiritual", 10, BEHIND_FROM],
     ]);
-    expect(v.missions[0]).toMatchObject({ done: false, streak: 0, hasChecks: false, archivedDate: null });
-    expect(v.complete).toBe(false);
+    const fixas = await env.DB.prepare("SELECT title, difficulty, days FROM routines ORDER BY title").all<any>();
+    expect(fixas.results.map((r) => [r.title, r.difficulty, r.days])).toEqual([
+      ["Ler 10 páginas", "medium", "0,1,2,3,4,5,6"],
+      ["Meditar 10 min", "low", "0,1,2,3,4,5,6"],
+    ]);
+    // Antes do corte ainda valem como missão.
+    const v = await j(await call("GET", "/api/missions", undefined, "2026-12-09"));
+    expect(v.missions.map((m: any) => m.title)).toEqual(["Ler 10 páginas", "Meditar 10 min"]);
+    expect(v.missions[0]).toMatchObject({ done: false, streak: 0, hasChecks: false });
     expect(v.week).toHaveLength(7);
   });
 });

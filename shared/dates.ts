@@ -45,6 +45,11 @@ export function weekDays(start: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
+/** Dia da semana de uma data: 0 = domingo ... 6 = sábado. */
+export function weekdayIndex(date: string): number {
+  return toUtcNoon(date).getUTCDay();
+}
+
 const SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];

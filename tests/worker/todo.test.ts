@@ -74,12 +74,16 @@ describe("migração 0006", () => {
        VALUES ('a', 'Antiga', '2026-11-10', '09:00', 'work', 'high', '2026-11-10T12:00:00.000Z', NULL, 'c', 'u'),
               ('b', 'Cópia', '2026-11-11', NULL, NULL, 'low', NULL, 'a', 'c2', 'u2')`,
     ).run();
-    const before = (await env.DB.prepare("SELECT * FROM tasks ORDER BY id").all()).results;
+    const cols = "id, title, date, time, area, difficulty, done_at, moved_from_id, created_at, updated_at";
+    const before = (await env.DB.prepare(`SELECT ${cols} FROM tasks ORDER BY id`).all()).results;
     const m = env.TEST_MIGRATIONS.find((x) => x.name.startsWith("0006"));
     expect(m).toBeDefined();
     await env.DB.batch(m!.queries.map((q) => env.DB.prepare(q)));
-    const after = (await env.DB.prepare("SELECT * FROM tasks ORDER BY id").all()).results;
+    const after = (await env.DB.prepare(`SELECT ${cols} FROM tasks ORDER BY id`).all()).results;
     expect(after).toEqual(before);
+    // A 0006 recria a tabela sem as colunas da 0007: aplica de novo só o que é de tasks, para os testes seguintes.
+    const m7 = env.TEST_MIGRATIONS.find((x) => x.name.startsWith("0007"));
+    await env.DB.batch(m7!.queries.filter((q) => /^\s*(ALTER TABLE tasks|CREATE UNIQUE INDEX)/.test(q)).map((q) => env.DB.prepare(q)));
     const idx = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'tasks' ORDER BY name").all<{ name: string }>();
     expect(idx.results.map((r) => r.name)).toEqual(expect.arrayContaining(["idx_tasks_date", "idx_tasks_undated"]));
   });

@@ -4,6 +4,7 @@ import { captureRoutes } from "./routes/capture";
 import { financeRoutes } from "./routes/finance";
 import { ideaRoutes } from "./routes/ideas";
 import { reportRoutes } from "./routes/report";
+import { routineRoutes } from "./routes/routines";
 import { taskRoutes } from "./routes/tasks";
 import { workoutRoutes } from "./routes/workout";
 import { missionRoutes } from "./routes/missions";
@@ -43,5 +44,6 @@ app.route("/", financeRoutes);
 app.route("/", workoutRoutes);
 app.route("/", missionRoutes);
 app.route("/", heroRoutes);
+app.route("/", routineRoutes);
 
 export default { fetch: app.fetch };

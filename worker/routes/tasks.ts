@@ -5,7 +5,7 @@ import { DAY_NOTE_MAX, TASK_TITLE_MAX, TASK_TITLE_MIN } from "../../shared/limit
 import { taskStatus } from "../../shared/status";
 import type { Task } from "../../shared/types";
 import { DIFFICULTIES } from "../../shared/xp";
-import { getTask, insertTask, notesBetween, tasksBetween, todoOf, updateTask } from "../db";
+import { behindOf, dayOf, dismissBehind, getTask, insertTask, notesBetween, tasksBetween, todoOf, updateTask } from "../db";
 import { badRequest, readBody, serverNowISO, serverToday, type Ctx } from "../http";
 import type { Env } from "../index";
 
@@ -15,6 +15,7 @@ const dateSchema = z.string({ error: "Data inválida." }).refine(isRealDate, "Da
 const timeSchema = z
   .string({ error: "Horário inválido." })
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido (use HH:MM).");
+const periodSchema = z.enum(["morning", "afternoon", "night"], { error: "Período inválido." });
 const areaSchema = z.enum(["work", "school", "personal"], { error: "Área inválida." });
 const difficultySchema = z.enum(DIFFICULTIES, { error: "Dificuldade inválida." });
 const titleSchema = z
@@ -28,6 +29,8 @@ const createSchema = z.object({
   /** null ou ausente = sem data (lista "A fazer"). */
   date: dateSchema.nullish(),
   time: timeSchema.nullish(),
+  /** null ou ausente = pela hora (ou "Sem período"). */
+  period: periodSchema.nullish(),
   area: areaSchema.nullish(),
   difficulty: difficultySchema.optional(),
 });
@@ -35,9 +38,12 @@ const patchSchema = z.object({
   title: titleSchema.optional(),
   date: dateSchema.nullable().optional(),
   time: timeSchema.nullable().optional(),
+  period: periodSchema.nullable().optional(),
   area: areaSchema.nullable().optional(),
   difficulty: difficultySchema.optional(),
   done: z.boolean({ error: "Valor inválido." }).optional(),
+  /** true = "Entendi" (some do aviso "ficou para trás"); false volta ao aviso. */
+  dismissed: z.boolean({ error: "Valor inválido." }).optional(),
 });
 const moveSchema = z.object({ date: dateSchema });
 const noteSchema = z.object({
@@ -64,6 +70,22 @@ taskRoutes.get("/api/week", async (c) => {
   return c.json({ start, days, tasks, notes });
 });
 
+/** O dia em manhã, tarde e noite + gaveta Solto (sem data) + ocorrências das fixas do dia. */
+taskRoutes.get("/api/day", async (c) => {
+  const today = serverToday(c);
+  const date = c.req.query("date") ?? today;
+  if (!isRealDate(date)) return badRequest(c, "Informe date=AAAA-MM-DD.", { date: "Data inválida (use AAAA-MM-DD)." });
+  return c.json(await dayOf(c.env.DB, date, today));
+});
+
+/** O que ficou para trás (dias passados desde o corte, não feitas, sem "Entendi") e a contagem por dia. */
+taskRoutes.get("/api/behind", async (c) => c.json(await behindOf(c.env.DB, serverToday(c))));
+
+/** "Entendi tudo": some tudo do aviso. As tarefas continuam vermelhas no dia delas e "não feitas" no resumo. */
+taskRoutes.post("/api/behind/dismiss", async (c) =>
+  c.json({ dismissed: await dismissBehind(c.env.DB, serverToday(c), serverNowISO(c)) }),
+);
+
 /** Lista "A fazer" do dia: sem data (pendentes + feitas nesse dia) e compromissos do dia. */
 taskRoutes.get("/api/todo", async (c) => {
   const date = c.req.query("date") ?? serverToday(c);
@@ -84,6 +106,9 @@ taskRoutes.post("/api/tasks", async (c) => {
     difficulty: body.data.difficulty ?? "medium",
     doneAt: null,
     movedFromId: null,
+    period: body.data.period ?? null,
+    dismissedAt: null,
+    routineId: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -98,14 +123,19 @@ taskRoutes.patch("/api/tasks/:id", async (c) => {
   if (!task) return notFound(c);
   const p = body.data;
   const now = new Date().toISOString();
+  if (task.routineId && p.date !== undefined && p.date !== task.date) {
+    return c.json({ error: "Fixa não muda de dia. Pule neste dia." }, 409);
+  }
   const next: Task = {
     ...task,
     title: p.title ?? task.title,
     date: p.date === undefined ? task.date : p.date,
     time: p.time === undefined ? task.time : p.time,
+    period: p.period === undefined ? task.period : p.period,
     area: p.area === undefined ? task.area : p.area,
     difficulty: p.difficulty ?? task.difficulty,
     doneAt: p.done === undefined ? task.doneAt : p.done ? (task.doneAt ?? serverNowISO(c)) : null,
+    dismissedAt: p.dismissed === undefined ? task.dismissedAt : p.dismissed ? (task.dismissedAt ?? serverNowISO(c)) : null,
     updatedAt: now,
   };
   await updateTask(c.env.DB, next);
@@ -126,6 +156,7 @@ taskRoutes.post("/api/tasks/:id/move", async (c) => {
   if (!task) return notFound(c);
   if (body.data.date < serverToday(c)) return c.json({ error: "Escolha hoje ou um dia futuro." }, 400);
   if (task.doneAt) return c.json({ error: "Tarefa já concluída." }, 409);
+  if (task.routineId) return c.json({ error: "Fixa não muda de dia. Pule neste dia." }, 409);
   const now = new Date().toISOString();
   if (taskStatus(task) === "not_done") {
     const existing = await c.env.DB.prepare("SELECT 1 AS x FROM tasks WHERE moved_from_id = ? LIMIT 1").bind(task.id).first();
@@ -135,6 +166,7 @@ taskRoutes.post("/api/tasks/:id/move", async (c) => {
       id: crypto.randomUUID(),
       date: body.data.date,
       movedFromId: task.id,
+      dismissedAt: null,
       createdAt: now,
       updatedAt: now,
     };

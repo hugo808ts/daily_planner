@@ -7,7 +7,7 @@ const START = "2026-10-26";
 let n = 0;
 const mk = (p: Partial<Task>): Task => ({
   id: `t${n++}`, title: "t", date: START, time: null, area: null, difficulty: "medium", doneAt: null,
-  movedFromId: null, createdAt: "", updatedAt: "", ...p,
+  movedFromId: null, period: null, dismissedAt: null, routineId: null, createdAt: "", updatedAt: "", ...p,
 });
 const done = "2026-10-27T10:00:00-03:00";
 
