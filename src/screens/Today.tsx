@@ -23,6 +23,7 @@ import { WorkoutCommitment } from "../components/WorkoutCommitment";
 import { api, ApiError, type MoveResult } from "../lib/api";
 import { dayPhrase, longDate } from "../lib/format";
 import { useNow } from "../lib/useNow";
+import { useSoltoColumn } from "../lib/useWide";
 import { notifyProgressChanged, useProgress } from "../lib/useProgress";
 import { dayItems, useBehind, useDay } from "../lib/useDay";
 import { useWeek } from "../lib/useWeek";
@@ -54,6 +55,8 @@ const MOBILE_PAD = {
 
 export function Today({ captured, onOpenReport, wide = false, capture, menu, onOpenWorkout }: Props) {
   const now = useNow(60_000); // estados (atrasada, não feita) recalculados a cada minuto
+  /** Computador largo: o Solto é uma coluna ao lado; senão, o chip abre a gaveta de baixo. */
+  const soltoColumn = useSoltoColumn() && wide;
   const today = todayISO(now);
   const days = weekDays(weekStart(today));
   const [picked, setPicked] = useState<string | null>(null);
@@ -273,7 +276,7 @@ export function Today({ captured, onOpenReport, wide = false, capture, menu, onO
       )}
 
       <div className="mb-3 flex gap-2">
-        {!wide && (
+        {!soltoColumn && (
           <button
             type="button"
             data-testid="solto-chip"
@@ -288,7 +291,7 @@ export function Today({ captured, onOpenReport, wide = false, capture, menu, onO
             </span>
           </button>
         )}
-        <Button variant="secondary" icon={<RepeatIcon size={16} />} className={wide ? "w-full" : ""} onClick={() => setRoutines("list")}>
+        <Button variant="secondary" icon={<RepeatIcon size={16} />} className={soltoColumn ? "w-full" : ""} onClick={() => setRoutines("list")}>
           Fixas
         </Button>
       </div>
@@ -353,7 +356,7 @@ export function Today({ captured, onOpenReport, wide = false, capture, menu, onO
           }}
         />
       )}
-      {soltoOpen && !wide && (
+      {soltoOpen && !soltoColumn && (
         <Sheet title={`Solto · ${soltoCount}`} onClose={() => setSoltoOpen(false)}>
           <p className="mb-3 text-[13px] text-muted">Toque no período para jogar para hoje. Para outro dia, use o botão do calendário ou segure o item.</p>
           <div className="max-h-[55dvh] overflow-y-auto">
@@ -380,6 +383,7 @@ export function Today({ captured, onOpenReport, wide = false, capture, menu, onO
         <div className="flex-1">{dayContent}</div>
         {capture}
       </aside>
+      {soltoColumn && (
       <aside data-testid="solto-pane" aria-label="Solto" className="pane glass-quiet h-full rounded-none border-y-0 border-l-0 px-[18px] pt-4 pb-4">
         <div className="mb-2 flex min-h-11 items-center gap-2 px-1">
           <InboxIcon size={16} className="text-lime" />
@@ -389,6 +393,7 @@ export function Today({ captured, onOpenReport, wide = false, capture, menu, onO
         <p className="mb-3 px-1 text-[13px] text-muted">Toque no período para jogar para hoje.</p>
         <SoltoPanel tasks={view?.solto ?? []} today={today} onPlace={(t, d, p) => void place(t, d, p)} onOpen={setEditing} />
       </aside>
+      )}
     </>
   );
 }

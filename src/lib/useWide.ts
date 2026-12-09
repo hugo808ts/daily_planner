@@ -19,3 +19,21 @@ export function useWide(): boolean {
     () => false,
   );
 }
+
+/** A partir daqui o Solto vira uma coluna ao lado do dia; abaixo, é a gaveta de baixo (a área da direita não encolhe demais). */
+export const SOLTO_COLUMN_QUERY = "(min-width: 1280px)";
+
+function subscribeSolto(onChange: () => void) {
+  const m = window.matchMedia(SOLTO_COLUMN_QUERY);
+  m.addEventListener("change", onChange);
+  return () => m.removeEventListener("change", onChange);
+}
+
+/** true quando cabe a coluna Solto ao lado do dia (computador largo). */
+export function useSoltoColumn(): boolean {
+  return useSyncExternalStore(
+    subscribeSolto,
+    () => window.matchMedia(SOLTO_COLUMN_QUERY).matches,
+    () => false,
+  );
+}

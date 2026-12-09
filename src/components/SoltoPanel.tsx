@@ -66,12 +66,16 @@ export function SoltoPanel({ tasks, today, onPlace, onOpen }: Props) {
   const [picking, setPicking] = useState<Task | null>(null);
   const hold = useRef<number | null>(null);
   const from = useRef({ x: 0, y: 0 });
+  /** Segurou o suficiente: o toque que vem ao soltar não pode abrir o item nem jogar no período. */
+  const held = useRef(false);
 
   const startHold = (task: Task, e: React.PointerEvent) => {
     stopHold();
+    held.current = false;
     from.current = { x: e.clientX, y: e.clientY };
     hold.current = window.setTimeout(() => {
       hold.current = null;
+      held.current = true;
       setPicking(task);
     }, HOLD_MS);
   };
@@ -98,6 +102,12 @@ export function SoltoPanel({ tasks, today, onPlace, onOpen }: Props) {
               onPointerCancel={stopHold}
               onPointerMove={(e) => {
                 if (Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) > 8) stopHold();
+              }}
+              onClickCapture={(e) => {
+                if (!held.current) return;
+                held.current = false;
+                e.preventDefault();
+                e.stopPropagation();
               }}
               onContextMenu={(e) => {
                 e.preventDefault(); // segurar no celular abre o menu do sistema: aqui abre a escolha do dia

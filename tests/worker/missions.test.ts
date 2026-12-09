@@ -30,21 +30,24 @@ const check = (id: string, date: string, done: boolean, today = THU) =>
 
 describe("sementes", () => {
   it("as 2 missões da migração 0005 viram fixas na 0007 e valem até o corte (sem XP em dobro)", async () => {
-    const { results } = await env.DB.prepare("SELECT title, attribute, xp, archived_date FROM missions ORDER BY position").all<any>();
-    expect(results.map((m) => [m.title, m.attribute, m.xp, m.archived_date])).toEqual([
-      ["Ler 10 páginas", "mental", 20, BEHIND_FROM],
-      ["Meditar 10 min", "espiritual", 10, BEHIND_FROM],
+    const { results } = await env.DB.prepare("SELECT title, attribute, xp, start_date, archived_date FROM missions ORDER BY position").all<any>();
+    // As sementes começam no dia em que o banco de teste foi criado: arquivam no corte, ou no começo delas se for depois.
+    expect(results.map((m) => [m.title, m.attribute, m.xp, m.archived_date === (m.start_date > BEHIND_FROM ? m.start_date : BEHIND_FROM)])).toEqual([
+      ["Ler 10 páginas", "mental", 20, true],
+      ["Meditar 10 min", "espiritual", 10, true],
     ]);
     const fixas = await env.DB.prepare("SELECT title, difficulty, days FROM routines ORDER BY title").all<any>();
     expect(fixas.results.map((r) => [r.title, r.difficulty, r.days])).toEqual([
       ["Ler 10 páginas", "medium", "0,1,2,3,4,5,6"],
       ["Meditar 10 min", "low", "0,1,2,3,4,5,6"],
     ]);
-    // Antes do corte ainda valem como missão.
-    const v = await j(await call("GET", "/api/missions", undefined, "2026-12-09"));
-    expect(v.missions.map((m: any) => m.title)).toEqual(["Ler 10 páginas", "Meditar 10 min"]);
-    expect(v.missions[0]).toMatchObject({ done: false, streak: 0, hasChecks: false });
-    expect(v.week).toHaveLength(7);
+    // Enquanto a semente vale (começou antes do corte), ainda aparece como missão.
+    if (results[0].start_date < BEHIND_FROM) {
+      const v = await j(await call("GET", "/api/missions", undefined, results[0].start_date));
+      expect(v.missions.map((m: any) => m.title)).toEqual(["Ler 10 páginas", "Meditar 10 min"]);
+      expect(v.missions[0]).toMatchObject({ done: false, streak: 0, hasChecks: false });
+      expect(v.week).toHaveLength(7);
+    }
   });
 });
 

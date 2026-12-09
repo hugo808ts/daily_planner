@@ -120,9 +120,6 @@ routineRoutes.put("/api/routines/:id/days/:date", async (c) => {
   if ((r.archivedAt || !routineAppliesOn(r, date)) && !existing) {
     return badRequest(c, "Essa fixa não vale nesse dia.", { date: "A fixa não vale nesse dia." });
   }
-  if (state === "done" && date > serverToday(c)) {
-    return badRequest(c, "Não dá para marcar um dia futuro.", { date: "Escolha hoje." });
-  }
   const task = await setRoutineState(c.env.DB, r, date, state, serverNowISO(c));
   return c.json({ task });
 });

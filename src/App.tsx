@@ -9,7 +9,7 @@ import { IconButton } from "./components/ui/Button";
 import { CalendarIcon, CheckIcon, DumbbellIcon, LightbulbIcon, MenuIcon, type IconComponent } from "./components/ui/Icon";
 import { api } from "./lib/api";
 import { useProgress } from "./lib/useProgress";
-import { useWide } from "./lib/useWide";
+import { useSoltoColumn, useWide } from "./lib/useWide";
 import { Finance } from "./screens/Finance";
 import { Ideas } from "./screens/Ideas";
 import { MedalReveal } from "./screens/MedalReveal";
@@ -88,6 +88,7 @@ export default function App() {
   const [revealStart, setRevealStart] = useState<string | null>(null);
   const [todayKey, setTodayKey] = useState(0);
   const wide = useWide();
+  const soltoColumn = useSoltoColumn();
   const { progress } = useProgress(weekStart(todayISO()), true);
 
   /** Mesmo destino do botão do Hoje: domingo revela a medalha da semana atual; nos outros dias, resumo da anterior. */
@@ -210,7 +211,7 @@ export default function App() {
             {isMac() ? "⌘ K" : "Ctrl K"}
           </kbd>
         </header>
-        <div className="grid min-h-0 grid-cols-[380px_260px_minmax(0,1fr)]">
+        <div className={`grid min-h-0 ${soltoColumn ? "grid-cols-[380px_260px_minmax(0,1fr)]" : "grid-cols-[380px_minmax(0,1fr)]"}`}>
           {/* O dia (com a captura embaixo) e, ao lado, a gaveta Solto. */}
           <Today
             key={todayKey}

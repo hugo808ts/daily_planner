@@ -227,9 +227,14 @@ describe("fixas", () => {
     v = await day();
     expect(v.none.map((t: any) => t.id)).toEqual([a.id]);
     expect(v.doneOther).toEqual([]);
-    // Futuro: pode pular, não marcar.
-    expect((await put("done", addDays(TODAY, 1))).status).toBe(400);
+    // Futuro: pode pular e marcar antes (como uma tarefa de outro dia); o XP conta no dia em que marca.
     expect((await put("skipped", addDays(TODAY, 1))).status).toBe(200);
+    const early = (await j(await put("done", addDays(TODAY, 1)))).task;
+    expect(early).toMatchObject({ date: addDays(TODAY, 1), dismissedAt: null });
+    expect(early.doneAt).toBe(`${TODAY}T15:00:00.000Z`);
+    // Fora dos dias dela (aqui todo dia vale), arquivada ou inexistente não cria linha.
+    expect((await call("PUT", "/api/routines/nope/days/" + TODAY, { state: "done" })).status).toBe(404);
+    expect((await call("PUT", `/api/routines/${r.id}/days/2026-02-30`, { state: "done" })).status).toBe(400);
   });
 
   it("pular cria a tarefa dispensada: o dia não mostra, a regra continua, e o passado não cobra", async () => {

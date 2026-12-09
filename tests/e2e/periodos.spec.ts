@@ -83,6 +83,24 @@ test("Solto: um toque joga para hoje; 'Outro dia' leva para outro dia e período
   });
 });
 
+test("Solto: segurar o item abre a escolha de outro dia, sem abrir o editor nem jogar no período", async ({ page, request }) => {
+  await seed(request, { title: "Solto Segura Per" });
+  await open(page);
+  await page.getByTestId("solto-chip").click();
+  const title = gaveta(page).getByRole("button", { name: /Solto Segura Per/ }).first();
+  await title.hover();
+  await page.mouse.down();
+  await page.clock.runFor(700);
+  await page.mouse.up();
+  await expect(page.getByRole("dialog", { name: "Colocar em outro dia" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Editar tarefa" })).toHaveCount(0);
+  await page.getByRole("dialog", { name: "Colocar em outro dia" }).getByRole("button", { name: "Fechar" }).click();
+  // Nada foi jogado: o item continua no Solto.
+  await expect(row(gaveta(page), "Solto Segura Per")).toBeVisible();
+  await gaveta(page).getByRole("button", { name: "Fechar" }).click();
+  await expect(row(page, "Solto Segura Per")).toHaveCount(0);
+});
+
 test("Planejar outro dia: abrir o dia na faixa e adicionar num período; só aparece naquele dia", async ({ page }) => {
   await open(page);
   await dayButton(page, "qui").click();
