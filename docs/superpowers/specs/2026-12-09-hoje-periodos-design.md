@@ -31,6 +31,9 @@ O Hugo anota quase tudo solto e decide depois quando fazer. Ele quer abrir o Hoj
 - Regras: item sem data = Solto. Item com data e sem período = aparece no período pela hora (antes de 12h manhã, 12–18h tarde, depois noite) ou em "Sem período" se não tiver hora.
 - "Para trás" = tarefa com `date` anterior a hoje, não feita e sem `dismissed_at`; ocorrência de fixa de dia passado sem tarefa feita ou dispensada **não** conta (a regra não cobra o passado).
 
+## Decisão final do Hugo
+- "Entendi" no aviso: **o item some de vez do aviso** (não volta para o Solto). Fica em vermelho só ao abrir aquele dia passado e conta como "não feita" no resumo.
+
 ## Ajustes após revisão (advisor)
 - **Desfazer a regra de ontem:** em `todoOf`, tirar o trecho que traz tarefas de dias passados não feitas para a lista de hoje. Elas aparecem **só** no aviso "ficou para trás". Sem isso, o mesmo item apareceria duas vezes.
 - **Corte do passado:** só contam como "para trás" tarefas com data a partir do dia em que a mudança entrar no ar. As mais antigas ficam como estão, sem aviso (evita uma enxurrada de pendências de outubro).
